@@ -4,7 +4,7 @@ from brain_memory_system.demo.working_memory import Goal, Policy
 
 Depth = Literal["full", "log_only"]
 
-THRESHOLD = 0.5 # configure threshold
+THRESHOLD = 0.2 # 0.5 was too high for Strand DM
 
 @dataclass
 class Scores:
@@ -19,24 +19,13 @@ class Context:
     """What the student is doing, so the gate can judge relevance."""
     task: str | None
     goals: list[Goal]
+    previous: str | None # tutor's message just
 
 class Gate(Protocol):
     """Anything that can score a message, such as a decision model."""
-
     def score(self, content: str, context: Context) -> Scores:
         """Score one student message."""
         ...
-
-class StandInGate:
-    """A gate that gives every message the same scores. For testing only."""
-
-    def __init__(self, scores: Scores | None = None) -> None:
-        """Use the given scores, or a set that counts as relevant."""
-        self.scores = scores or Scores(0.8, 0.2, 0.4, "neutral")
-
-    def score(self, content: str, context: Context) -> Scores:
-        """Return the fixed scores, whatever the message says."""
-        return self.scores
 
 def choose_depth(scores: Scores, context: Context, policy: Policy) -> Depth:
     """Turn scores into a decision, using the default rules.

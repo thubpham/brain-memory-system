@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "pyyaml>=6.0.5",
+    "strands-decider[mlx]>=0.5.0",
 ]
 
 [project.scripts]

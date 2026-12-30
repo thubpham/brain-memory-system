@@ -12,7 +12,6 @@ from brain_memory_system.demo.gate import (
     Depth,
     Gate,
     Scores,
-    StandInGate,
     choose_depth,
 )
 from brain_memory_system.demo.working_memory import (
@@ -21,6 +20,7 @@ from brain_memory_system.demo.working_memory import (
     load_policy,
     load_session,
 )
+from brain_memory_system.demo.decision_gate import DecisionGate
 
 MAX_ATTEMPTS = 3
 STUCK_AFTER = timedelta(minutes=5)
@@ -114,9 +114,22 @@ def _decide(
     context = Context(
         task=tasks.get(event["focus_task"]),
         goals=[goal for goal in load_goals(root) if goal.status == "active"],
+        previous=_previous_tutor_message(db, event),
     )
     scores = gate.score(event["content"], context)
     return choose_depth(scores, context, load_policy(root)), scores
+
+def _previous_tutor_message(db: sqlite3.Connection, event: sqlite3.Row) -> str | None:
+    """Return the message just before this one, if it came from the tutor."""
+    row = db.execute(
+        """
+        SELECT source, content FROM events
+        WHERE session_id = ? AND event_id < ?
+        ORDER BY event_id DESC LIMIT 1
+        """,
+        (event["session_id"], event["event_id"]),
+    ).fetchone()
+    return row["content"] if row and row["source"] == "tutor" else None
 
 def _replied_depth(db: sqlite3.Connection, event: sqlite3.Row) -> Depth:
     """Return the depth of the message a tutor reply answers, or full if unknown."""
@@ -171,11 +184,13 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 def main() -> None:
-    """Start the worker with the stand-in gate. Stop it with Ctrl+C."""
+    """Load the decision model and start the worker. Stop it with Ctrl+C."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    log.info("loading the model")
+    gate = DecisionGate.load()
     log.info("worker started")
     try:
-        run(connect(), StandInGate())
+        run(connect(), gate)
     except KeyboardInterrupt:
         log.info("worker stopped")
 
