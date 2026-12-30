@@ -7,6 +7,7 @@ def capture(
     source: str,
     content: str,
     focus_task: str | None = None,
+    reply_to: int | None = None,
 ) -> int:
     """Save one message and queue it for the worker.
 
@@ -28,10 +29,10 @@ def capture(
     with db:
         event_id = db.execute(
             """
-            INSERT INTO events (session_id, focus_task, time, source, content)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO events (session_id, focus_task, time, source, content, reply_to)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (session_id, focus_task, now, source, content),
+            (session_id, focus_task, now, source, content, reply_to),
         ).lastrowid
         assert event_id is not None
         db.execute(

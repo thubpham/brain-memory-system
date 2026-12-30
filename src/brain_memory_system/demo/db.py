@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS events (
     time        TEXT NOT NULL,
     source      TEXT NOT NULL CHECK (source IN ('student', 'tutor')),
     content     TEXT NOT NULL
+    reply_to    INTEGER
 );
 
 CREATE TRIGGER IF NOT EXISTS events_never_edited
